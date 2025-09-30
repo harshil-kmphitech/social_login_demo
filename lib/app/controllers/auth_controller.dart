@@ -98,9 +98,14 @@ class AuthController extends GetxController {
 
       final userCredential = await FirebaseAuth.instance.signInWithCredential(oauthCredential);
 
+
       if (userCredential.user != null) {
+        var name = authData.givenName ?? authData.familyName;
+        if (name == null && userCredential.user!.providerData.isNotEmpty) {
+          name = userCredential.user!.providerData.first.displayName;
+        }
         await getIt<AuthService>()
-            .isRegister(email: userCredential.user?.email ?? '', name: userCredential.user?.displayName ?? '', isSocialType: 'apple')
+            .isRegister(email: userCredential.user?.email ?? '', name: name ?? '', isSocialType: 'apple')
             .handler(null, onSuccess: (value) => value.showToast(), onFailed: (value) => value.showToast());
       }
     } catch (e) {

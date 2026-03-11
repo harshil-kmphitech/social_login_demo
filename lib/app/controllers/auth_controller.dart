@@ -15,6 +15,7 @@ import 'package:social_login_demo/app/utils/helpers/exception/exception.dart';
 import 'package:social_login_demo/app/utils/helpers/injectable/injectable.dart';
 import 'package:social_login_demo/app/utils/helpers/loading.dart';
 import 'package:social_login_demo/app/utils/helpers/logger.dart';
+import 'package:jwt_decoder/jwt_decoder.dart';
 
 @i.lazySingleton
 class AuthController extends GetxController {
@@ -94,20 +95,35 @@ class AuthController extends GetxController {
         nonce: hashedNonce,
       );
 
-      final oauthCredential = OAuthProvider("apple.com").credential(idToken: authData.identityToken, accessToken: authData.authorizationCode, rawNonce: rawNonce);
+      // final oauthCredential = OAuthProvider("apple.com").credential(idToken: authData.identityToken, accessToken: authData.authorizationCode, rawNonce: rawNonce);
 
-      final userCredential = await FirebaseAuth.instance.signInWithCredential(oauthCredential);
+      // final userCredential = await FirebaseAuth.instance.signInWithCredential(oauthCredential);
+
+    final idToken = authData.identityToken;
+
+     if (idToken != null) {
+
+          final Map<String, dynamic> decodedToken = JwtDecoder.decode(idToken);
+        final isHideEmail = decodedToken['is_private_email'] as bool? ?? false;
+        final email = decodedToken['email'] as String?;
+        final name =
+            "${authData.givenName} ${authData.familyName ?? ''}".trim();
+          final appleId =    authData.userIdentifier;
 
 
-      if (userCredential.user != null) {
-        var name = authData.givenName ?? authData.familyName;
-        if (name == null && userCredential.user!.providerData.isNotEmpty) {
-          name = userCredential.user!.providerData.first.displayName;
-        }
-        await getIt<AuthService>()
-            .isRegister(email: userCredential.user?.email ?? '', name: name ?? '', isSocialType: 'apple')
+          await getIt<AuthService>()
+            .isRegister(email: email ?? '', name: name ?? '', isSocialType: 'apple')
             .handler(null, onSuccess: (value) => value.showToast(), onFailed: (value) => value.showToast());
+
+        } else {
+        Get.showSnackbar(
+          const AppSnackBar.error(message: 'No identity token available'),
+        );
+        return;
       }
+
+
+    
     } catch (e) {
       Get.showSnackbar(AppSnackBar(message: 'Unexpected error: $e'));
     }
